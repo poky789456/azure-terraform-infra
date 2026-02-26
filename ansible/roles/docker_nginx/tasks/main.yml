@@ -1,0 +1,117 @@
+---
+
+- name: Installer les dépendances pour Docker
+  apt:
+    name:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - gnupg
+      - lsb-release
+      - python3-pip
+    state: present
+    update_cache: yes
+
+- name: Ajouter la clé GPG officielle de Docker
+  apt_key:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    state: present
+
+- name: Ajouter le dépôt Docker
+  apt_repository:
+    repo: "deb [arch=amd64] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+    state: present
+
+- name: Installer Docker CE
+  apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+    state: present
+    update_cache: yes
+
+- name: Démarrer et activer le service Docker
+  systemd:
+    name: docker
+    state: started
+    enabled: yes
+
+- name: Ajouter l'utilisateur au groupe docker
+  user:
+    name: "{{ ansible_user }}"
+    groups: docker
+    append: yes
+
+- name: Créer le répertoire pour le contenu Docker
+  file:
+    path: /opt/docker-web
+    state: directory
+    mode: '0755'
+
+- name: Copier la page HTML "Hello Docker"
+  copy:
+    src: hello_docker.html
+    dest: /opt/docker-web/index.html
+    mode: '0644'
+
+- name: Copier le Dockerfile
+  copy:
+    src: Dockerfile
+    dest: /opt/docker-web/Dockerfile
+    mode: '0644'
+
+- name: Construire l'image Docker hello-docker
+  community.docker.docker_image:
+    name: hello-docker
+    build:
+      path: /opt/docker-web
+    source: build
+    state: present
+    force_source: yes
+
+- name: Lancer le conteneur Docker hello-docker sur le port 8080
+  community.docker.docker_container:
+    name: hello-docker
+    image: hello-docker
+    state: started
+    restart_policy: always
+    ports:
+      - "8080:80"
+
+
+- name: Installer Nginx
+  apt:
+    name: nginx
+    state: present
+    update_cache: yes
+
+- name: Démarrer et activer Nginx
+  systemd:
+    name: nginx
+    state: started
+    enabled: yes
+
+- name: Créer le répertoire pour le contenu Nginx
+  file:
+    path: /var/www/html/nginx-page
+    state: directory
+    mode: '0755'
+
+- name: Copier la page HTML "Hello Nginx"
+  copy:
+    src: hello_nginx.html
+    dest: /var/www/html/nginx-page/index.html
+    mode: '0644'
+
+- name: Déployer la configuration Nginx (reverse proxy + page statique)
+  template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/sites-available/default
+    mode: '0644'
+  notify: Recharger Nginx
+
+- name: Installer le module Docker pour Python (requis par Ansible)
+  pip:
+    name: docker
+    state: present

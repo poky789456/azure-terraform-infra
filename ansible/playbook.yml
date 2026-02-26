@@ -1,0 +1,11 @@
+---
+##############################################
+# Playbook principal
+# Installe Docker + Nginx et déploie 2 pages web
+##############################################
+- name: Configurer la VM Azure - Docker + Nginx
+  hosts: azure_vms
+  become: true
+
+  roles:
+    - docker_nginx

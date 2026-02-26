@@ -1,0 +1,9 @@
+---
+##############################################
+# Handlers du rôle docker_nginx
+##############################################
+
+- name: Recharger Nginx
+  systemd:
+    name: nginx
+    state: reloaded

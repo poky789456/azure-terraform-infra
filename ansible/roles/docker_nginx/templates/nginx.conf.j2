@@ -1,0 +1,28 @@
+##############################################
+# Configuration Nginx
+# - /         -> Reverse proxy vers Docker (port 8080) -> "Hello Docker"
+# - /nginx    -> Page statique Nginx -> "Hello Nginx"
+##############################################
+
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+
+    server_name _;
+
+    # Route principale -> Reverse proxy vers le conteneur Docker (Hello Docker)
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Route /nginx -> Page statique Nginx (Hello Nginx)
+    location /nginx {
+        alias /var/www/html/nginx-page;
+        index index.html;
+        try_files $uri $uri/ /nginx/index.html;
+    }
+}
